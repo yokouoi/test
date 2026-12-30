@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5e8ec">
+  <meta name="description" content="Berry Collage Studio — a little coquette scrapbook and wallpaper maker.">
+  <title>Berry Collage Studio ♡</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="wordmark" href="./" aria-label="Berry Collage Studio home">
+    <span class="wordmark-title">Berry Collage Studio <i>♡</i></span>
+    <span class="wordmark-subtitle">A LITTLE SCRAPBOOK FOR YOUR LOVELY DAYS</span>
+  </a>
+  <div class="top-actions">
+    <button class="quiet-button" id="newProjectBtn" type="button">＋ 新作品</button>
+    <button class="quiet-button" id="saveProjectBtn" type="button">♡ 儲存專案</button>
+    <button class="export-button" id="exportBtn" type="button">下載桌布 ↗</button>
+  </div>
+</header>
+
+<main class="app-shell">
+  <section class="workspace">
+    <div class="workspace-heading">
+      <div><p class="eyebrow">YOUR CANVAS</p><h1>Make a little piece of you.</h1></div>
+      <div class="canvas-tools">
+        <label class="mini-select">尺寸
+          <select id="canvasPreset">
+            <option value="phone">手機桌布 9:16</option>
+            <option value="portrait">直式 4:5</option>
+            <option value="square">正方形 1:1</option>
+            <option value="landscape">橫式 16:9</option>
+            <option value="custom">自訂尺寸</option>
+          </select>
+        </label>
+        <button class="icon-button" id="undoBtn" title="復原" aria-label="復原">↶</button>
+        <button class="icon-button" id="redoBtn" title="重做" aria-label="重做">↷</button>
+      </div>
+    </div>
+    <div class="canvas-stage">
+      <div class="canvas-mat">
+        <canvas id="editorCanvas" width="1080" height="1920" aria-label="拼貼編輯畫布"></canvas>
+      </div>
+    </div>
+    <div class="statusbar">
+      <span id="selectionStatus">尚未選取物件</span>
+      <span>點選物件可移動・拖曳角點可縮放與旋轉</span>
+    </div>
+  </section>
+
+  <aside class="sidebar">
+    <nav class="tabs" aria-label="編輯工具">
+      <button class="tab active" data-tab="photo" type="button">照片</button>
+      <button class="tab" data-tab="background" type="button">背景</button>
+      <button class="tab" data-tab="stickers" type="button">貼紙</button>
+      <button class="tab" data-tab="text" type="button">文字</button>
+      <button class="tab" data-tab="layers" type="button">圖層</button>
+    </nav>
+
+    <section class="tab-panel active" id="panel-photo">
+      <div class="panel-title"><span>01 / Photo</span><h2>放入喜歡的照片</h2></div>
+      <label class="upload-card" for="photoInput"><span class="upload-icon">＋</span><b>選取照片</b><small>從相簿或檔案加入，可一次選多張</small></label>
+      <input id="photoInput" type="file" accept="image/*" multiple hidden>
+      <div class="subheading">照片邊框</div>
+      <div class="choice-grid" id="frameChoices">
+        <button class="choice selected" data-frame="polaroid" type="button"><span class="frame-preview polaroid-preview"></span>拍立得</button>
+        <button class="choice" data-frame="lace" type="button"><span class="frame-preview lace-preview"></span>蕾絲框</button>
+        <button class="choice" data-frame="simple" type="button"><span class="frame-preview simple-preview"></span>簡約白框</button>
+        <button class="choice" data-frame="circle" type="button"><span class="frame-preview circle-preview"></span>圓形</button>
+        <button class="choice" data-frame="none" type="button"><span class="frame-preview none-preview"></span>無邊框</button>
+      </div>
+      <div class="control-row"><label for="photoRadius">圓角</label><output id="photoRadiusOut">18</output></div>
+      <input id="photoRadius" type="range" min="0" max="100" value="18">
+      <div class="control-row"><label for="photoShadow">陰影</label><output id="photoShadowOut">35%</output></div>
+      <input id="photoShadow" type="range" min="0" max="80" value="35">
+      <div class="subheading">選取物件</div>
+      <div class="button-row">
+        <button class="soft-button" id="fitPhotoBtn" type="button">符合畫布</button>
+        <button class="soft-button" id="cropPhotoBtn" type="button">填滿框架</button>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="panel-background">
+      <div class="panel-title"><span>02 / Background</span><h2>鋪上喜歡的底色</h2></div>
+      <div class="subheading">背景顏色</div>
+      <div class="swatch-row" id="backgroundSwatches"></div>
+      <div class="control-row"><label for="backgroundColor">自訂顏色</label><input id="backgroundColor" type="color" value="#f4e5e9"></div>
+      <div class="subheading">紙張紋理</div>
+      <div class="texture-grid">
+        <button class="texture-choice selected" data-texture="plain" type="button"><span class="texture-sample plain"></span>純色</button>
+        <button class="texture-choice" data-texture="gingham" type="button"><span class="texture-sample gingham"></span>格紋</button>
+        <button class="texture-choice" data-texture="finegrid" type="button"><span class="texture-sample finegrid"></span>細格線</button>
+        <button class="texture-choice" data-texture="dots" type="button"><span class="texture-sample dots"></span>珍珠點點</button>
+        <button class="texture-choice" data-texture="lace" type="button"><span class="texture-sample lace"></span>蕾絲紙</button>
+        <button class="texture-choice" data-texture="paper" type="button"><span class="texture-sample paper"></span>復古紙</button>
+        <button class="texture-choice" data-texture="floral" type="button"><span class="texture-sample floral"></span>碎花</button>
+      </div>
+      <div class="subheading">裝飾邊框</div>
+      <div class="button-row">
+        <button class="soft-button" id="addBorderBtn" type="button">＋ 加入細邊框</button>
+        <button class="soft-button" id="removeBorderBtn" type="button">移除邊框</button>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="panel-stickers">
+      <div class="panel-title"><span>03 / Sticker book</span><h2>貼上小小可愛</h2></div>
+      <label class="upload-card compact-upload" for="stickerInput"><span class="upload-icon">＋</span><b>上傳自己的貼紙</b><small>支援 PNG、JPG、WebP</small></label>
+      <input id="stickerInput" type="file" accept="image/*" multiple hidden>
+      <div class="sticker-categories" id="stickerCategories">
+        <button class="category active" data-category="all" type="button">全部</button>
+        <button class="category" data-category="berry" type="button">莓果</button>
+        <button class="category" data-category="coquette" type="button">蝴蝶結</button>
+        <button class="category" data-category="romantic" type="button">浪漫</button>
+        <button class="category" data-category="symbols" type="button">符號</button>
+      </div>
+      <div class="sticker-grid" id="stickerGrid"></div>
+      <p class="tip">選取貼紙後會加入畫布，可拖曳、縮放、旋轉。</p>
+    </section>
+
+    <section class="tab-panel" id="panel-text">
+      <div class="panel-title"><span>04 / Typography</span><h2>寫下一點心情</h2></div>
+      <label class="field-label" for="textContent">文字內容</label>
+      <textarea id="textContent" rows="3" placeholder="Darling, make a wish... ♡"></textarea>
+      <button class="main-button full" id="addTextBtn" type="button">＋ 新增文字</button>
+      <div class="two-fields">
+        <div><label class="field-label" for="fontFamily">字體</label><select id="fontFamily"><option value="Georgia">Georgia 優雅襯線</option><option value="Arial">Sans Serif</option><option value="cursive">手寫風格</option><option value="serif">Serif</option><option value="monospace">打字機</option></select></div>
+        <div><label class="field-label" for="fontColor">顏色</label><input id="fontColor" type="color" value="#87485e"></div>
+      </div>
+      <div class="control-row"><label for="fontSize">字體大小</label><output id="fontSizeOut">64</output></div>
+      <input id="fontSize" type="range" min="18" max="180" value="64">
+      <div class="two-fields">
+        <div><label class="field-label" for="fontAlign">對齊</label><select id="fontAlign"><option value="center">置中</option><option value="left">靠左</option><option value="right">靠右</option></select></div>
+        <div><label class="field-label" for="fontWeight">字重</label><select id="fontWeight"><option value="normal">一般</option><option value="bold">粗體</option></select></div>
+      </div>
+      <div class="button-row"><button class="soft-button" id="applyTextBtn" type="button">套用文字設定</button><button class="soft-button" id="deleteSelectedBtn" type="button">刪除選取</button></div>
+    </section>
+
+    <section class="tab-panel" id="panel-layers">
+      <div class="panel-title"><span>05 / Layers</span><h2>整理拼貼圖層</h2></div>
+      <div class="layer-actions">
+        <button class="soft-button" id="bringForwardBtn" type="button">上移一層 ↑</button>
+        <button class="soft-button" id="sendBackwardBtn" type="button">下移一層 ↓</button>
+        <button class="soft-button" id="bringTopBtn" type="button">置頂</button>
+        <button class="soft-button" id="sendBottomBtn" type="button">置底</button>
+      </div>
+      <div class="subheading">物件清單</div>
+      <div class="layer-list" id="layerList"><p class="empty-state">畫布目前還沒有物件。</p></div>
+      <div class="button-row"><button class="soft-button" id="duplicateBtn" type="button">複製物件</button><button class="soft-button" id="deleteLayerBtn" type="button">刪除物件</button></div>
+    </section>
+  </aside>
+</main>
+
+<div class="modal-backdrop" id="sizeModal" hidden>
+  <div class="modal">
+    <button class="modal-close" id="closeSizeModal" aria-label="關閉" type="button">×</button>
+    <p class="eyebrow">CUSTOM CANVAS</p><h2>自訂畫布尺寸</h2>
+    <label class="field-label" for="customWidth">寬度（px）</label><input id="customWidth" type="number" min="300" max="3000" value="1080">
+    <label class="field-label" for="customHeight">高度（px）</label><input id="customHeight" type="number" min="300" max="4000" value="1920">
+    <button class="main-button full" id="applyCustomSize" type="button">套用尺寸</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="./js/app.js"></script>
+</body>
+</html>
