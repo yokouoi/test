@@ -2,12 +2,14 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const canvas = $('editorCanvas'), ctx = canvas.getContext('2d');
-const state = { bg:'#f4e5e9', texture:'plain', objects:[], selected:null, frame:'polaroid', radius:18, shadow:35, border:true, undo:[], redo:[], drag:null, handles:null };
+const state = { bg:'#f4e5e9', texture:'plain', objects:[], selected:null, frame:'polaroid', radius:18, shadow:35, border:true, undo:[], redo:[], drag:null, handles:null, templateMode:false, templateFrameId:null };
 const palette = ['#f4e5e9','#f8eff0','#eadce8','#d8d0db','#d9aebb','#b86d83','#93445f','#ffffff','#e8d5c5','#b7c1c9'];
 const stickerData = [
  ['🍓','berry'],['🍒','berry'],['🫐','berry'],['🍇','berry'],['🍑','berry'],['🎀','coquette'],['୨୧','coquette'],['♔','coquette'],['🩰','coquette'],['🪽','coquette'],['♡','romantic'],['♥','romantic'],['✿','romantic'],['❀','romantic'],['💌','romantic'],['✧','symbols'],['⋆','symbols'],['❦','symbols'],['☾','symbols'],['✦','symbols'],['🧸','coquette'],['🦢','romantic'],['🕯️','romantic'],['🪞','coquette'],['☁️','symbols'],['pearl','symbols']
 ];
 const uid = () => 'o'+Math.random().toString(36).slice(2,10);
+const assetCache = new Map();
+function assetImage(src){if(!assetCache.has(src)){const im=new Image();im.src=src;assetCache.set(src,im);im.onload=()=>render()}return assetCache.get(src)}
 function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2200)}
 function cloneObjects(){return state.objects.map(o=>({...o}));}
 function pushHistory(){state.undo.push({objects:cloneObjects(),bg:state.bg,texture:state.texture});if(state.undo.length>60)state.undo.shift();state.redo=[];updateHistoryButtons()}
@@ -25,7 +27,9 @@ function drawTexture(){
  } else if(state.texture==='dots'){
   ctx.fillStyle='#fff9fa';for(let y=25;y<h;y+=62)for(let x=25;x<w;x+=62){ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill()}
  } else if(state.texture==='lace'){
-  ctx.save();ctx.strokeStyle='#fff9fa';ctx.lineWidth=7;for(let y=25;y<h;y+=48)for(let x=25;x<w;x+=48){ctx.beginPath();ctx.arc(x,y,17,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(x+24,y+24,17,0,Math.PI*2);ctx.stroke()}ctx.restore();
+  const lace=assetImage('./lace-fabric.jpg'); if(lace?.complete&&lace.naturalWidth){ctx.save();ctx.globalAlpha=.92;ctx.drawImage(lace,0,0,w,h);ctx.restore()}
+ } else if(state.texture==='silk'){
+  const g=ctx.createLinearGradient(0,0,w,h);g.addColorStop(0,'#fff');g.addColorStop(.22,'#ded9dc');g.addColorStop(.43,'#fff');g.addColorStop(.68,'#d9d3d7');g.addColorStop(.86,'#fff');g.addColorStop(1,'#e9e4e6');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
  } else if(state.texture==='paper'){
   ctx.save();ctx.globalAlpha=.12;for(let y=0;y<h;y+=7){ctx.fillStyle=y%2?'#a88c78':'#fff';ctx.fillRect(0,y,w,1)}ctx.restore();
  } else if(state.texture==='floral'){
@@ -65,7 +69,7 @@ function render(){
 }
 function updateSelectionStatus(){const o=state.objects.find(x=>x.id===state.selected);$('selectionStatus').textContent=o?`已選取：${o.type==='photo'?'照片':o.type==='text'?'文字':o.type==='border'?'邊框':'貼紙'}`:'尚未選取物件'}
 function addImageFile(file,type='photo'){
- const url=URL.createObjectURL(file),im=new Image();im.onload=()=>{pushHistory();const maxW=canvas.width*.62,maxH=canvas.height*.34,s=Math.min(maxW/im.width,maxH/im.height);const o={id:uid(),type,image:im,src:url,x:canvas.width/2,y:canvas.height/2,w:im.width*s,h:im.height*s,frame:type==='photo'?state.frame:'none',rotation:0,crop:false};state.objects.push(o);state.selected=o.id;render();updateLayers();toast(type==='photo'?'照片已加入 ♡':'貼紙已加入 ♡')};im.src=url;
+ const url=URL.createObjectURL(file),im=new Image();im.onload=()=>{pushHistory();let maxW=canvas.width*.62,maxH=canvas.height*.34,x=canvas.width/2,y=canvas.height/2;if(type==='photo'&&state.templateMode&&state.templateFrameId){maxW=canvas.width*.48;maxH=canvas.height*.48;y=canvas.height*.49}const s=Math.min(maxW/im.width,maxH/im.height);const o={id:uid(),type,image:im,src:url,x,y,w:im.width*s,h:im.height*s,frame:type==='photo'?(state.templateMode?'none':state.frame):'none',rotation:0,crop:false};if(type==='photo'&&state.templateMode&&state.templateFrameId){const fi=state.objects.findIndex(z=>z.id===state.templateFrameId);state.objects.splice(Math.max(0,fi),0,o)}else state.objects.push(o);state.selected=o.id;render();updateLayers();toast(type==='photo'?'照片已加入 ♡':'貼紙已加入 ♡')};im.src=url;
 }
 function addSticker(value,category){pushHistory();const o={id:uid(),type:'sticker',value,category,x:canvas.width/2,y:canvas.height*.72,size:100,w:100,h:100,rotation:0};state.objects.push(o);state.selected=o.id;render();updateLayers()}
 function addText(){const text=$('textContent').value.trim();if(!text){toast('先寫下一點文字吧 ♡');return}pushHistory();const o={id:uid(),type:'text',text,x:canvas.width/2,y:canvas.height*.82,size:+$('fontSize').value,font:$('fontFamily').value,color:$('fontColor').value,align:$('fontAlign').value,weight:$('fontWeight').value,rotation:0};state.objects.push(o);state.selected=o.id;render();updateLayers()}
@@ -78,6 +82,14 @@ function hitTest(p){for(let i=state.objects.length-1;i>=0;i--){const o=state.obj
 canvas.addEventListener('pointerdown',e=>{const p=getPointer(e),o=hitTest(p);state.selected=o?.id||null;if(o){pushHistory();state.drag={id:o.id,dx:p.x-o.x,dy:p.y-o.y,start:p,mode:'move',orig:{x:o.x,y:o.y,w:o.w,h:o.h,rotation:o.rotation||0}};canvas.setPointerCapture(e.pointerId)}render();updateLayers();syncSelectedControls()});
 canvas.addEventListener('pointermove',e=>{if(!state.drag)return;const p=getPointer(e),o=state.objects.find(x=>x.id===state.drag.id);if(!o)return;o.x=p.x-state.drag.dx;o.y=p.y-state.drag.dy;render()});
 canvas.addEventListener('pointerup',()=>{state.drag=null});
+function applyLaceTemplate(kind){
+ const src=kind==='classic'?'./lace-frame-classic.png':'./lace-frame-ribbon.png';
+ pushHistory();state.objects=state.objects.filter(o=>o.id!==state.templateFrameId);state.templateMode=true;
+ const im=assetImage(src);const add=()=>{const ratio=im.naturalWidth/im.naturalHeight;let h=canvas.height*.88,w=h*ratio;if(w>canvas.width*.88){w=canvas.width*.88;h=w/ratio}const frame={id:uid(),type:'sticker',value:kind==='classic'?'Classic Lace Frame':'Ribbon Lace Frame',category:'lace',image:im,src,x:canvas.width/2,y:canvas.height/2,w,h,size:100,rotation:0};state.objects.push(frame);state.templateFrameId=frame.id;state.selected=frame.id;render();updateLayers();toast('蕾絲模板已套用，現在可以加入照片 ♡')};if(im.complete&&im.naturalWidth)add();else im.onload=add;
+}
+document.querySelectorAll('[data-template]').forEach(b=>b.addEventListener('click',()=>applyLaceTemplate(b.dataset.template)));
+$('freeModeBtn').onclick=()=>{state.templateMode=false;state.templateFrameId=null;toast('已切換自由拼貼模式 ♡')};
+$('templateModeBtn').onclick=()=>{state.templateMode=true;toast('模板替換模式已開啟，選擇模板後加入照片 ♡')};
 $('photoInput').addEventListener('change',e=>{[...e.target.files].forEach(f=>{if(f.type.startsWith('image/'))addImageFile(f,'photo')});e.target.value=''});
 $('stickerInput').addEventListener('change',e=>{[...e.target.files].forEach(f=>{if(f.type.startsWith('image/'))addImageFile(f,'sticker')});e.target.value=''});
 $('frameChoices').addEventListener('click',e=>{const b=e.target.closest('[data-frame]');if(!b)return;state.frame=b.dataset.frame;document.querySelectorAll('.choice').forEach(x=>x.classList.toggle('selected',x===b));const o=state.objects.find(x=>x.id===state.selected&&x.type==='photo');if(o){pushHistory();o.frame=state.frame;render()}});
